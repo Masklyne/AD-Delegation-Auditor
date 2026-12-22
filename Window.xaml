@@ -1,0 +1,48 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Grid Padding="24" RowSpacing="14" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+   <RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+  </Grid.RowDefinitions>
+  <StackPanel Spacing="4">
+   <TextBlock Text="Delegation review" FontSize="28" FontWeight="SemiBold"/>
+   <TextBlock x:Name="Context" Opacity="0.75" TextWrapping="Wrap"/>
+  </StackPanel>
+  <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+   <TextBox x:Name="Server" Width="265" PlaceholderText="dc01.example.test"/>
+   <Button x:Name="Scan" Content="Scan domain" Style="{ThemeResource AccentButtonStyle}"/>
+   <Button x:Name="Demo" Content="Try sample"/>
+   <Button x:Name="Recheck" Content="Recheck"/>
+   <Button x:Name="Cancel" Content="Cancel scan"/>
+   <Button x:Name="Issues" Content="Scan notes"/>
+  </StackPanel>
+  <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+   <TextBox x:Name="Search" Width="370" PlaceholderText="OU, trustee, right, status or flags"/>
+   <Button x:Name="Filter" Content="Filter"/>
+   <Button x:Name="Previous" Content="Previous"/>
+   <Button x:Name="Next" Content="Next"/>
+   <TextBlock x:Name="Count" VerticalAlignment="Center"/>
+  </StackPanel>
+  <Grid Grid.Row="3" ColumnSpacing="16">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="5*"/><ColumnDefinition Width="4*"/></Grid.ColumnDefinitions>
+   <ListView x:Name="Entries" SelectionMode="Single" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"/>
+   <TextBox x:Name="Detail" Grid.Column="1" AcceptsReturn="True" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" Padding="12" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+  </Grid>
+  <StackPanel Grid.Row="4" Spacing="10">
+   <Grid ColumnSpacing="8">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <TextBox x:Name="Path" PlaceholderText="Local CSV path"/>
+    <Button x:Name="Export" Grid.Column="1" Content="Export CSV"/>
+    <Button x:Name="Import" Grid.Column="2" Content="Import and recheck"/>
+   </Grid>
+   <Grid ColumnSpacing="8">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <Button x:Name="Preview" Content="Preview removal"/>
+    <TextBox Grid.Column="1" x:Name="Confirm" PlaceholderText="After preview, type the full OU distinguished name"/>
+    <Button Grid.Column="2" x:Name="Apply" Content="Remove one ACE" IsEnabled="False"/>
+   </Grid>
+  </StackPanel>
+  <TextBlock Grid.Row="5" x:Name="Status" TextWrapping="Wrap" Text="Enter a writable domain controller or try the offline sample."/>
+ </Grid>
+</Window>

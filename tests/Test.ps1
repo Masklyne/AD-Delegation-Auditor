@@ -39,3 +39,14 @@ try {
     $s.Partial=$true
     Reject { Assert-Removal $s $view[1] } 'partial'
 } finally { [IO.File]::Delete($path) }
+. "$PSScriptRoot/../Directory.ps1"
+$a=Get-Demo
+$b=Get-Demo
+$b.Dacls[$a.Rows[1].ObjectGuid]='different'
+$b.Rows=@($b.Rows[0],$b.Rows[1])
+$c=@(Compare-Review $a $b @{})
+Check ($c[1].Status -eq 'Changed' -and $c[2].Status -eq 'Missing') 'drift'
+Reject { Assert-Fresh $a.Rows[1] 'initial' @{DN=$a.Rows[1].DN;Dacl='different'} } 'changed DACL'
+Reject { Assert-Fresh $a.Rows[1] 'initial' @{DN='different';Dacl='initial'} } 'renamed OU'
+[xml]$markup=Get-Content "$PSScriptRoot/../Window.xaml" -Raw
+Check ($markup.Window.Grid.Name -ne 'invalid' -and $markup.SelectNodes('//*[@*[local-name()="Name"]]').Count -ge 15) 'window controls'
