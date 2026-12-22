@@ -50,3 +50,32 @@ Reject { Assert-Fresh $a.Rows[1] 'initial' @{DN=$a.Rows[1].DN;Dacl='different'} 
 Reject { Assert-Fresh $a.Rows[1] 'initial' @{DN='different';Dacl='initial'} } 'renamed OU'
 [xml]$markup=Get-Content "$PSScriptRoot/../Window.xaml" -Raw
 Check ($markup.Window.Grid.Name -ne 'invalid' -and $markup.SelectNodes('//*[@*[local-name()="Name"]]').Count -ge 15) 'window controls'
+. "$PSScriptRoot/../View.ps1"
+$names=$markup.SelectNodes('//*[@*[local-name()="Name"]]') | ForEach-Object {$_.GetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml')}
+$start=Get-Content "$PSScriptRoot/../Start.ps1" -Raw
+$controls=([regex]::Match($start,"foreach\(\`$name in '([^']+)'")).Groups[1].Value.Split(' ')
+Check ($controls.Count -gt 15 -and !(Compare-Object $controls $names)) 'control names match the window'
+$test=Get-Demo
+$test.Live=$true
+$v=@(Compare-Review $test $test @{})
+$v[0].Decision='RequestRemoval'
+Reject {Assert-Removal $test $v[0]} 'domain root'
+$v[1].Decision='RequestRemoval'
+$v[1].Status='Changed'
+Reject {Assert-Removal $test $v[1]} 'stale entry'
+Reject {Remove-ReviewedAce $test @{Row=$v[1]} 'wrong' 'unused'} 'OU confirmation'
+Check ((Get-Label 256 $test.Rows[1].ObjectType @{"right:$($test.Rows[1].ObjectType)"='Reset Password'}) -eq 'Reset Password') 'resolved GUID'
+Check ((Get-Label 983551 ([guid]::Empty) @{}) -eq 'GenericAll') 'generic all'
+& {
+    function Show-Page {}
+    $u=@{Search=@{Text='reset'};View=$v}
+    Show-Matches $u
+    Check ($u.Filtered.Count -eq 1 -and $u.Filtered[0].Label -eq 'Reset Password') 'filter'
+}
+try {
+    $v[1].Notes='=1+1'
+    Export-Comparison $test $v $path
+    $report=@(Import-Csv $path)
+    Check ($report[1].Status -eq 'Changed' -and $report[1].Notes -eq "'=1+1") 'safe comparison report'
+    Reject {Read-Review $test $path} 'comparison cannot be applied'
+} finally {[IO.File]::Delete($path)}

@@ -11,7 +11,7 @@ $win=[XamlReader]::Load((Get-Content "$PSScriptRoot/Window.xaml" -Raw))
 $win.Title='AD Delegation Auditor'
 $win.AppWindow.ResizeClient(1160,800)
 $u=[hashtable]::Synchronized(@{Root=$PSScriptRoot;Offset=0;Valid=$false;View=@();Filtered=@()})
-foreach($name in 'Server Scan Demo Recheck Cancel Issues Search Filter Previous Next Context Count Entries Detail Path Export Import Preview Confirm Apply Status'.Split(' ')){
+foreach($name in 'Server Scan Demo Recheck Cancel Issues Search Filter Previous Next Context Count Entries Detail Path Export Report Import Preview Confirm Apply Status'.Split(' ')){
     $u[$name]=$win.Content.FindName($name)
 }
 # Count is also a Hashtable property. Use an unambiguous key.
@@ -32,7 +32,7 @@ foreach($action in 'Scan','Import','Recheck'){
     $cb=[EventCallback]::new()
     $cb.RunspaceMode='RunspacePoolAsyncUI'
     $cb.ArgumentList=@{Ui=$u;Action=$action}
-    $cb.DisabledControlsWhileProcessing=@($u.Scan,$u.Import,$u.Recheck,$u.Demo,$u.Preview,$u.Export,$u.Filter,$u.Next,$u.Previous,$u.Issues)
+    $cb.DisabledControlsWhileProcessing=@($u.Scan,$u.Import,$u.Recheck,$u.Demo,$u.Preview,$u.Export,$u.Report,$u.Filter,$u.Next,$u.Previous,$u.Issues)
     $cb.ScriptBlock={
         param($context)
         $u=$context.Ui
@@ -84,6 +84,14 @@ $u.Export.AddClick({
         if(!$u.Base.Rows.Count){throw 'No entries to export'}
         Export-Review $u.Base $u.Path.Text
         $u.Status.Text='Original snapshot exported. Edit Decision and Notes, save and import here.'
+    } catch {$u.Status.Text="$_"}
+})
+$u.Report.AddClick({
+    try {
+        if(!$u.View.Count){throw 'No results to export'}
+        $destination=Join-Path $u.Folder "comparison-$([guid]::NewGuid()).csv"
+        Export-Comparison $u.Base $u.View $destination
+        $u.Status.Text="Saved $destination"
     } catch {$u.Status.Text="$_"}
 })
 $u.Preview.AddClick({

@@ -78,3 +78,10 @@ function Assert-Removal($s,$r){
         $r.Inherited -or $r.Protected -or $r.Unsupported -or $r.Status -ne 'Unchanged' -or
         $r.Decision -cne 'RequestRemoval'){throw 'Read-only entry or incomplete review'}
 }
+function Export-Comparison($s,$view,$path){
+    $view | ForEach-Object {
+        $record=[ordered]@{BaselineId=$s.Id;Server=$s.Server}
+        foreach($p in $_.psobject.Properties){$record[$p.Name]=Protect-Cell $p.Value}
+        [pscustomobject]$record
+    } | Export-Csv -LiteralPath $path -Encoding utf8BOM -NoClobber
+}

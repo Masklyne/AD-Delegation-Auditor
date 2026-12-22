@@ -23,13 +23,21 @@ function Get-Bytes64($obj){
 }
 function Get-Descriptor($entry){
     $entry.Options.SecurityMasks=[SecurityMasks]::Dacl
-    $entry.RefreshCache([string[]]@('distinguishedName','objectGUID','objectClass','nTSecurityDescriptor'))
-    $raw=[RawSecurityDescriptor]::new($entry.ObjectSecurity.GetSecurityDescriptorBinaryForm(),0)
+    $fields=[string[]]@('distinguishedName','objectGUID','objectClass','nTSecurityDescriptor')
+    $q=[DirectorySearcher]::new($entry,'(objectClass=*)',$fields,[SearchScope]::Base)
+    $q.SecurityMasks=[SecurityMasks]::Dacl
+    $q.ReferralChasing='None'
+    try {
+        $hit=$q.FindOne()
+        if(!$hit -or !$hit.Properties['ntsecuritydescriptor'].Count){throw 'Missing DACL or insufficient read access'}
+        $props=$hit.Properties
+        $raw=[RawSecurityDescriptor]::new([byte[]]$props['ntsecuritydescriptor'][0],0)
+    } finally {$q.Dispose()}
     if($null -eq $raw.DiscretionaryAcl){throw 'Missing or null DACL'}
     @{
-        DN=[string]$entry.Properties['distinguishedName'].Value
-        Guid=$entry.Guid.ToString()
-        OU=($entry.Properties['objectClass'] -contains 'organizationalUnit')
+        DN=[string]$props['distinguishedname'][0]
+        Guid=[guid]::new([byte[]]$props['objectguid'][0]).ToString()
+        OU=($props['objectclass'] -contains 'organizationalUnit')
         Raw=$raw
         Dacl=$raw.GetSddlForm([AccessControlSections]::Access)
     }
@@ -93,7 +101,7 @@ function Get-Inventory($server,$ui){
                     Kind=if($obj.OU){'OU'}else{'Domain'}
                     DN=$dn;ObjectGuid=$obj.Guid;Trustee=$accounts[$sid];SID=$sid
                     Type=if($ace.AceQualifier -eq 'AccessAllowed'){'Allow'}else{'Deny'}
-                    Mask=$ace.AccessMask;Rights=([ActiveDirectoryRights]$ace.AccessMask).ToString()
+                    Mask=$ace.AccessMask;Rights=[Enum]::ToObject([ActiveDirectoryRights],$ace.AccessMask).ToString()
                     Label=Get-Label $ace.AccessMask $id $names
                     ObjectType=$id;InheritedType=$child
                     Class=if($child -eq [guid]::Empty){'All'}else{$names["schema:$child"] ?? "$child"}
@@ -142,6 +150,7 @@ function Remove-ReviewedAce($s,$preview,$typed,$folder){
         $obj=Get-Descriptor $entry
         Assert-Fresh $r $p.Before $obj
         $security=$entry.ObjectSecurity
+        if($security.GetSecurityDescriptorSddlForm([AccessControlSections]::Access) -cne $p.Before){throw 'DACL changed or normalized'}
         $security.SetSecurityDescriptorBinaryForm([Convert]::FromBase64String((Get-Bytes64 $p.Raw)),[AccessControlSections]::Access)
         if($security.GetSecurityDescriptorSddlForm([AccessControlSections]::Access) -cne $p.After){throw 'Descriptor normalization changed preview'}
         $entry.ObjectSecurity=$security

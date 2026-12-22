@@ -31,10 +31,12 @@
   </Grid>
   <StackPanel Grid.Row="4" Spacing="10">
    <Grid ColumnSpacing="8">
-    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <!-- Review and comparison files use different schemas. -->
     <TextBox x:Name="Path" PlaceholderText="Local CSV path"/>
     <Button x:Name="Export" Grid.Column="1" Content="Export CSV"/>
     <Button x:Name="Import" Grid.Column="2" Content="Import and recheck"/>
+    <Button x:Name="Report" Grid.Column="3" Content="Save comparison"/>
    </Grid>
    <Grid ColumnSpacing="8">
     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
